@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>París Boutique - Sistema POS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 flex min-h-screen">
+
+    <aside class="w-64 bg-slate-900 text-white flex flex-col fixed h-full shadow-xl z-10">
+        <div class="p-5 border-b border-slate-800 flex items-center space-x-3">
+            <i data-lucide="shopping-bag" class="text-pink-400 w-6 h-6"></i>
+            <span class="text-lg font-bold tracking-wide">Boutique París</span>
+        </div>
+        
+        <nav class="flex-1 p-4 space-y-2">
+            <button onclick="cambiarVista('ventas')" id="btn-nav-ventas" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg bg-pink-600 text-white font-medium transition-colors">
+                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                <span>Nueva Venta</span>
+            </button>
+            
+            <button onclick="cambiarVista('historial')" id="btn-nav-historial" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white font-medium transition-colors">
+                <i data-lucide="history" class="w-5 h-5"></i>
+                <span>Transacciones / Auditoría</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-800 text-xs text-slate-500 text-center">
+            v1.2.0 - Backend FastAPI
+        </div>
+    </aside>
+
+    <main class="flex-1 ml-64 p-8 min-h-screen">
+        
+        <section id="vista-ventas" class="space-y-6">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-4">
+                <h1 class="text-2xl font-bold text-slate-900">Registrar Nueva Transacción</h1>
+                <span id="fecha-actual" class="text-sm text-slate-500 font-medium"></span>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+    
+                <div class="xl:col-span-2 space-y-6">
+                    
+                    <div class="bg-white rounded-xl shadow-md border border-slate-200 p-5">
+                        <div class="flex items-center space-x-2 border-b border-slate-100 pb-3 mb-4">
+                            <i data-lucide="search" class="text-pink-500 w-5 h-5"></i>
+                            <h3 class="font-bold text-slate-800 text-sm">Añadir producto a la venta</h3>
+                        </div>
+                        
+                        <div class="flex space-x-3">
+                            <div class="relative flex-1">
+                                <input type="text" id="buscar-producto" oninput="filtrarProductosBusqueda()" 
+                                       placeholder="Escriba código o nombre de la prenda para buscar..." 
+                                       class="w-full text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 py-3 pl-10 focus:outline-none focus:ring-2 focus:ring-pink-500 font-medium">
+                                <i data-lucide="search" class="absolute left-3.5 top-3.5 text-slate-400 w-4 h-4"></i>
+                            </div>
+                            <div class="w-24">
+                                <input type="number" id="cant-producto-inventario" value="1" min="1" 
+                                       class="w-full text-sm bg-slate-50 border border-slate-300 rounded-lg px-2 py-3 text-center font-bold focus:outline-none focus:ring-2 focus:ring-pink-500" title="Cantidad a añadir">
+                            </div>
+                        </div>
+
+                        <div id="resultados-busqueda-multiline" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto hidden">
+                            </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-md border border-slate-200 p-5">
+                        <div class="flex items-center space-x-2 border-b border-slate-100 pb-3 mb-4">
+                            <i data-lucide="sliders" class="text-pink-500 w-5 h-5"></i>
+                            <h3 class="font-bold text-slate-800 text-sm">Datos del Registro y Parámetros de Pago</h3>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Asignar Cliente</label>
+                                <select id="select-cliente" required
+                                        class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-pink-500 font-medium text-slate-800">
+                                    <option value="">-- Seleccionar Cliente --</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Método / Condición de Pago</label>
+                                <select id="select-metodo" onchange="alternarCamposAbono()" required
+                                        class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-pink-500 font-bold text-slate-800">
+                                    <option value="Efectivo">Efectivo (Pago Total)</option>
+                                    <option value="Transferencia">Transferencia Bancaria</option>
+                                    <option value="Separado">Plan Separado (Apartar)</option>
+                                    <option value="Crédito">Crédito Interno</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="campos-financieros" class="hidden mt-4 grid grid-cols-2 gap-4 p-4 bg-amber-50/80 border border-amber-200 rounded-xl transition-all duration-300">
+                            <div>
+                                <label id="label-abono" class="block text-xs font-bold text-amber-900 mb-1">Abono Inicial</label>
+                                <input type="number" id="input-abono" value="0" min="0" step="any" oninput="calcularSaldoFinanciero()"
+                                       class="w-full text-xs bg-white border border-amber-300 rounded-lg px-3 py-2.5 font-bold text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-900 mb-1">Saldo Pendiente</label>
+                                <input type="text" id="input-saldo" value="0.00" readonly
+                                       class="w-full text-xs bg-amber-100/70 border border-amber-300 rounded-lg px-3 py-2.5 font-black text-rose-700 text-center cursor-not-allowed">
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Observaciones de la Venta (Opcional)</label>
+                            <textarea id="txt-observaciones" rows="2" placeholder="Escriba especificaciones como tallas, colores o condiciones especiales de la prenda..."
+                                      class="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pink-500 font-medium text-slate-700"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="xl:col-span-1">
+                    <form id="form-venta" onsubmit="procesarVenta(event)" class="bg-white rounded-xl shadow-md border border-slate-200 flex flex-col h-full min-h-[460px] justify-between">
+                        
+                        <div>
+                            <div class="p-4 border-b border-slate-100 bg-slate-50 rounded-t-xl flex justify-between items-center">
+                                <h3 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                                    <i data-lucide="shopping-bag" class="text-pink-500 w-4 h-4"></i>
+                                    <span>Prendas en Carrito</span>
+                                </h3>
+                                <span id="contador-items" class="bg-pink-100 text-pink-700 text-[11px] font-black px-2 py-0.5 rounded-full">0</span>
+                            </div>
+
+                            <div class="p-4 overflow-y-auto space-y-2.5 max-h-[340px]" id="items-carrito">
+                                <div class="text-slate-400 text-xs py-12 text-center border-2 border-dashed border-slate-200 rounded-lg">
+                                    No hay prendas seleccionadas. Busque y agregue desde el panel central.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 border-t border-slate-100 bg-slate-50 rounded-b-xl space-y-3 mt-auto">
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between text-xs text-slate-500 font-medium">
+                                    <span>Subtotal Neto:</span>
+                                    <span id="subtotal-venta" class="font-bold text-slate-700">$0.00</span>
+                                </div>
+                                
+                                <div class="flex justify-between items-center text-xs text-slate-500 font-medium pt-1">
+                                    <span>Descuento Directo:</span>
+                                    <div class="flex items-center space-x-1">
+                                        <span class="font-bold text-slate-700">$</span>
+                                        <input type="number" id="input-descuento" value="0" min="0" step="any" oninput="actualizarRenderCarrito()"
+                                            class="w-20 text-right bg-white border border-slate-300 rounded px-2 py-0.5 text-[11px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-pink-500" placeholder="0.00">
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-between text-sm text-slate-900 pt-1.5 border-t border-slate-200/60">
+                                    <span class="font-bold">Total a Pagar:</span>
+                                    <span id="total-venta" class="font-black text-pink-600 text-base">$0.00</span>
+                                </div>
+                            </div>
+
+                            <button type="submit" 
+                                    class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-md shadow-pink-100 text-xs tracking-wide">
+                                <i data-lucide="check-circle" class="w-4.5 h-4.5"></i>
+                                <span>FINALIZAR Y REGISTRAR VENTA</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="vista-historial" class="space-y-6 hidden">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Historial de Transacciones</h1>
+                    <p class="text-sm text-slate-500">Auditoría completa de ventas y estados de cuenta guardados en el sistema.</p>
+                </div>
+                <button onclick="cargarHistorialVentas()" class="bg-white hover:bg-slate-100 text-slate-700 font-semibold py-2 px-4 rounded-lg border border-slate-300 transition-all flex items-center space-x-2 text-sm shadow-sm">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Refrescar Servidor</span>
+                </button>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-xs uppercase font-bold tracking-wider">
+                                <th class="p-4">ID Venta</th>
+                                <th class="p-4">Cliente</th>
+                                <th class="p-4">Método</th>
+                                <th class="p-4 text-right">Total</th>
+                                <th class="p-4 text-right">Abono</th>
+                                <th class="p-4 text-right">Saldo</th>
+                                <th class="p-4 text-center">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-historial-cuerpo" class="divide-y divide-slate-200 text-sm font-medium text-slate-700">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Inicializa los iconos de Lucide al cargar la vista
+        lucide.createIcons();
+        
+        // Coloca la fecha del día actual formateada de forma elegante
+        document.getElementById('fecha-actual').innerText = new Date().toLocaleDateString('es-ES', { 
+            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        });
+    </script>
+    <script src="app.js"></script>
+</body>
+</html>
